@@ -14,6 +14,7 @@ Não precisa instalar nada: é um único arquivo HTML que roda direto no navegad
 4. Para cada repositório alterado, escolha o **tipo do commit**, o **repositório** e escreva a **descrição**.
    - Abaixo de cada um aparece a mensagem montada e um contador de caracteres.
    - No repositório `relatorios`, aparecem campos para informar os relatórios alterados e se já foram atualizados em produção.
+   - No repositório `dynclass`, abre uma janela para escolher os projetos do CPE alterados (audesp, siga, sped...), com a opção "Atualizado em produção". Os projetos aparecem junto do repositório no protocolo, ex.: `dynclass (siga): fix(cpe): ...`.
 5. Preencha o **detalhamento da alteração**, se quiser.
 6. Clique em **Finalizar** e copie as mensagens de commit e a resposta de protocolo.
 
@@ -57,6 +58,7 @@ A resposta sempre começa com a flag `[JAVA 21]`. Exemplo:
 
 Commits:
 relatorios: fix(cpe): 111111/2026 [SCRIPT] - Alteração no cálculo
+dynclass (siga): fix(cpe): 111111/2026 [SCRIPT] - Implementação dos arquivos
 
 Scripts:
 script_01.sql
@@ -75,6 +77,7 @@ As seções `[RETRABALHO]`, Scripts, Relatórios e Detalhamento só aparecem qua
 Tudo fica no `index.html`. No início do `<script>` estão as listas que podem ser ajustadas:
 
 - `REPOSITORIOS`: repositórios disponíveis para seleção.
+- `PROJETOS_DYNCLASS`: projetos do CPE listados na janela do dynclass.
 - `PREFIXOS`: tipos de commit e suas descrições.
 - `FLAG_JAVA`, `ESCOPO` e `LIMITE_COMMIT`: flag do protocolo, escopo do commit (`cpe`) e limite de caracteres.
 
