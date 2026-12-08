@@ -644,6 +644,114 @@
             background-color: rgba(59, 111, 217, 0.1);
         }
 
+        .dynclass-section {
+            display: none;
+            margin-top: 14px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background-color: var(--surface);
+        }
+
+        .dynclass-section.show {
+            display: block;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .chip {
+            font-family: var(--mono);
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background-color: var(--brand-soft);
+            color: var(--brand-strong);
+            border: 1px solid rgba(252, 109, 38, 0.3);
+        }
+
+        :root[data-theme="dark"] .chip {
+            color: #ff9a5c;
+        }
+
+        .chips-vazio {
+            color: var(--text-subtle);
+            font-size: 13px;
+        }
+
+        .dynclass-acoes {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .dynclass-acoes .checkbox-group {
+            margin-bottom: 0;
+            font-weight: normal;
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .modal-dynclass .modal-content {
+            max-width: 560px;
+        }
+
+        .projetos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px;
+        }
+
+        .projeto-opcao {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+            padding: 9px 11px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-sm);
+            font-family: var(--mono);
+            font-size: 13px;
+            font-weight: normal;
+            cursor: pointer;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        .projeto-opcao:hover {
+            border-color: var(--brand);
+        }
+
+        .projeto-opcao:has(input:checked) {
+            border-color: var(--brand);
+            background-color: var(--brand-soft);
+        }
+
+        .projeto-opcao input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--brand);
+            cursor: pointer;
+        }
+
+        .modal-footer .btn-secondary {
+            margin-right: auto;
+        }
+
+        .btn-primary {
+            background-color: var(--brand);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--brand-strong);
+        }
+
         @media (max-width: 600px) {
             body { padding: 16px; }
             .app-header { padding: 18px 16px; }
@@ -725,8 +833,23 @@
         </div>
     </div>
 
+    <div id="modalDynclass" class="modal modal-dynclass">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Projetos do Dynclass</h2>
+            </div>
+            <div class="modal-body">
+                <div class="projetos-grid" id="projetosDynclass"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" type="button" onclick="marcarTodosProjetos()">Marcar todos</button>
+                <button class="btn-danger" type="button" onclick="fecharModalDynclass()">Cancelar</button>
+                <button class="btn-primary" type="button" onclick="confirmarDynclass()">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
     <script>
-        const FLAG_JAVA = '[JAVA 21]';
         const ESCOPO = 'cpe';
         const LIMITE_COMMIT = 160;
 
@@ -743,6 +866,9 @@
             { valor: 'revert', descricao: 'reversão' }
         ];
 
+        // Flag que abre a resposta de protocolo
+        const FLAG_JAVA = '[JAVA 21]';
+
         const REPOSITORIOS = [
             'basecontabil',
             'contacorrente',
@@ -750,6 +876,7 @@
             'cpedicionario',
             'cpeintegracaorhf',
             'cperelatorios',
+            'dynclass',
             'execucao',
             'lrf',
             'orcamento',
@@ -763,7 +890,29 @@
             'gpi'
         ];
 
+        // Projetos do CPE dentro do dynclass (escolhidos no modal ao selecionar o repositório dynclass)
+        const PROJETOS_DYNCLASS = [
+            'audesp',
+            'cidades',
+            'gadirf',
+            'gaiegm',
+            'gasigap',
+            'gasim',
+            'gasimweb',
+            'manad',
+            'siconfi',
+            'siga',
+            'sigfis',
+            'siope',
+            'siops',
+            'sped'
+        ];
+
         const REPO_RELATORIOS = 'relatorios';
+        const REPO_DYNCLASS = 'dynclass';
+
+        // Repositório cujo modal de projetos está aberto
+        let grupoDynclass = null;
 
         const processoInput = document.getElementById('processo');
 
@@ -831,7 +980,7 @@
             novoRepo.innerHTML = `
                 <div class="repo-header">
                     <select class="prefixo-select">${opcoesPrefixo()}</select>
-                    <select class="repositorio-select" onchange="toggleRelatorios(this)">${opcoesRepositorio()}</select>
+                    <select class="repositorio-select" onchange="toggleSecoes(this)">${opcoesRepositorio()}</select>
                     ${removivel ? '<button class="btn-remove" onclick="this.closest(\'.repo-group\').remove()" title="Remover repositório">×</button>' : ''}
                 </div>
                 <input type="text" class="resumo-input" placeholder="Descrição da alteração">
@@ -843,16 +992,101 @@
                     </div>
                     <button class="btn-add-relatorio" type="button" onclick="adicionarRelatorio(this)">Adicionar relatório</button>
                 </div>
+                <div class="dynclass-section">
+                    <div class="chips"></div>
+                    <div class="dynclass-acoes">
+                        <button class="btn-add-relatorio btn-projetos" type="button" onclick="abrirModalDynclass(this.closest('.repo-group'))">Selecionar projetos</button>
+                        <label class="checkbox-group">
+                            <input type="checkbox" class="dynclass-prod">
+                            Atualizado em produção
+                        </label>
+                    </div>
+                </div>
             `;
             novoRepo.addEventListener('input', () => atualizarPreview(novoRepo));
             novoRepo.addEventListener('change', () => atualizarPreview(novoRepo));
             document.getElementById('repositoriosContainer').appendChild(novoRepo);
+            renderizarProjetos(novoRepo);
             atualizarPreview(novoRepo);
         }
 
-        function toggleRelatorios(selectElement) {
-            const relatoriosSection = selectElement.closest('.repo-group').querySelector('.relatorios-section');
-            relatoriosSection.classList.toggle('show', selectElement.value === REPO_RELATORIOS);
+        // Mostra a parte de relatórios ou de projetos do dynclass conforme o repositório escolhido
+        function toggleSecoes(selectElement) {
+            const group = selectElement.closest('.repo-group');
+            const ehDynclass = selectElement.value === REPO_DYNCLASS;
+            group.querySelector('.relatorios-section').classList.toggle('show', selectElement.value === REPO_RELATORIOS);
+            group.querySelector('.dynclass-section').classList.toggle('show', ehDynclass);
+            if (ehDynclass && obterProjetos(group).length === 0) {
+                abrirModalDynclass(group);
+            }
+        }
+
+        function obterProjetos(group) {
+            return (group.dataset.projetos || '').split(',').filter(p => p !== '');
+        }
+
+        function renderizarProjetos(group) {
+            const chips = group.querySelector('.chips');
+            const projetos = obterProjetos(group);
+            chips.innerHTML = '';
+
+            if (projetos.length === 0) {
+                chips.innerHTML = '<span class="chips-vazio">Nenhum projeto selecionado</span>';
+            }
+
+            projetos.forEach(projeto => {
+                const chip = document.createElement('span');
+                chip.className = 'chip';
+                chip.textContent = projeto;
+                chips.appendChild(chip);
+            });
+
+            group.querySelector('.btn-projetos').textContent = projetos.length ? 'Alterar projetos' : 'Selecionar projetos';
+        }
+
+        function montarProjetosDynclass() {
+            const grid = document.getElementById('projetosDynclass');
+            PROJETOS_DYNCLASS.forEach(projeto => {
+                const opcao = document.createElement('label');
+                opcao.className = 'projeto-opcao';
+                opcao.innerHTML = '<input type="checkbox"><span></span>';
+                opcao.querySelector('input').value = projeto;
+                opcao.querySelector('span').textContent = projeto;
+                grid.appendChild(opcao);
+            });
+        }
+
+        function checkboxesProjetos() {
+            return Array.from(document.querySelectorAll('#projetosDynclass input'));
+        }
+
+        function abrirModalDynclass(group) {
+            grupoDynclass = group;
+            const selecionados = obterProjetos(group);
+            checkboxesProjetos().forEach(cb => cb.checked = selecionados.includes(cb.value));
+            document.getElementById('modalDynclass').classList.add('show');
+        }
+
+        function marcarTodosProjetos() {
+            const checkboxes = checkboxesProjetos();
+            const todosMarcados = checkboxes.every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !todosMarcados);
+        }
+
+        function confirmarDynclass() {
+            if (grupoDynclass) {
+                grupoDynclass.dataset.projetos = checkboxesProjetos()
+                    .filter(cb => cb.checked)
+                    .map(cb => cb.value)
+                    .join(',');
+                renderizarProjetos(grupoDynclass);
+            }
+            fecharModalDynclass();
+        }
+
+        function fecharModalDynclass() {
+            document.getElementById('modalDynclass').classList.remove('show');
+            grupoDynclass = null;
         }
 
         function adicionarRelatorio(botao) {
@@ -961,7 +1195,20 @@
                         .filter(rel => rel.nome !== '');
                 }
 
-                repositorios.push({ repositorio: repoSelect.value, mensagem, relatorios });
+                // dynclass: os projetos vão junto do nome do repositório, ex.: "dynclass (siga, audesp)"
+                let rotulo = repoSelect.value;
+                if (repoSelect.value === REPO_DYNCLASS) {
+                    const projetos = obterProjetos(group);
+                    const prod = group.querySelector('.dynclass-prod').checked;
+                    if (projetos.length === 0) {
+                        repoSelect.classList.add('error');
+                        erros.push(`Repositório ${n}: selecione ao menos um projeto do dynclass.`);
+                    } else {
+                        rotulo += ` (${projetos.join(', ')}${prod ? ' - Atualizado em produção' : ''})`;
+                    }
+                }
+
+                repositorios.push({ repositorio: rotulo, mensagem, relatorios });
             });
 
             document.getElementById('repositoriosError').innerHTML = erros.map(e => e.replace(/</g, '&lt;')).join('<br>');
@@ -998,7 +1245,7 @@
                 container.appendChild(div);
             });
 
-            // Resposta de protocolo: a flag de versão do Java vem sempre na primeira linha
+            // Resposta de protocolo: a flag do Java 21 vem sempre na primeira linha
             const partes = [FLAG_JAVA];
 
             if (retrabalho) {
@@ -1052,11 +1299,18 @@
         window.onclick = function(event) {
             if (event.target === document.getElementById('modal')) {
                 fecharModal();
+            } else if (event.target === document.getElementById('modalDynclass')) {
+                fecharModalDynclass();
             }
         };
 
         document.addEventListener('keydown', e => {
-            if (e.key === 'Escape') fecharModal();
+            if (e.key !== 'Escape') return;
+            if (document.getElementById('modalDynclass').classList.contains('show')) {
+                fecharModalDynclass();
+            } else {
+                fecharModal();
+            }
         });
 
         // Tema claro/escuro: usa a escolha salva ou, na falta dela, a preferência do sistema
@@ -1077,6 +1331,9 @@
         try { temaSalvo = localStorage.getItem('tema'); } catch (e) {}
         aplicarTema(temaSalvo || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
+        try { localStorage.removeItem('aba'); } catch (e) {}
+
+        montarProjetosDynclass();
         limparTudo();
     </script>
 </body>
